@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnapChef AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+        /* Mobile-friendly touch targets */
+        .touch-target { min-height: 44px; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-orange-100 via-orange-50 to-yellow-100 min-h-screen p-4 md:p-8 flex items-center justify-center">
+
+    <div class="w-full max-w-md relative">
+        
+        <header class="flex items-center justify-between mb-6 animate-fade-in-down">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-orange-500 to-red-500 text-white p-3 rounded-2xl shadow-lg shadow-orange-500/30">
+                    <i class="fa-solid fa-fire-burner text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800 tracking-tight">SnapChef</h1>
+                    <p class="text-xs text-orange-600 font-bold uppercase tracking-wider">Powered by Gemini 2.5</p>
+                </div>
+            </div>
+        </header>
+
+        <div id="uploadCard" class="glass rounded-3xl p-6 shadow-xl transition-all duration-500">
+            <h2 class="text-lg font-bold text-gray-700 mb-4 text-center">What are we cooking?</h2>
+            
+            <div id="previewContainer" class="hidden mb-6 relative group">
+                <div class="w-full h-64 rounded-2xl overflow-hidden border-4 border-white shadow-lg relative">
+                    <img id="imagePreview" class="w-full h-full object-cover" />
+                    <button onclick="resetApp()" class="absolute top-2 right-2 bg-white/90 text-red-500 w-8 h-8 rounded-full flex items-center justify-center shadow-md hover:bg-red-50 transition-colors">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="actionButtons" class="grid grid-cols-2 gap-4">
+                
+                <label class="flex flex-col items-center justify-center gap-3 p-6 bg-orange-50 border-2 border-orange-100 rounded-2xl cursor-pointer hover:bg-orange-100 hover:border-orange-300 transition-all active:scale-95">
+                    <div class="w-12 h-12 bg-white text-orange-500 rounded-full flex items-center justify-center shadow-sm">
+                        <i class="fa-solid fa-camera text-xl"></i>
+                    </div>
+                    <span class="text-sm font-bold text-gray-600">Take Photo</span>
+                    <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleFileSelect(this)">
+                </label>
+
+                <label class="flex flex-col items-center justify-center gap-3 p-6 bg-blue-50 border-2 border-blue-100 rounded-2xl cursor-pointer hover:bg-blue-100 hover:border-blue-300 transition-all active:scale-95">
+                     <div class="w-12 h-12 bg-white text-blue-500 rounded-full flex items-center justify-center shadow-sm">
+                        <i class="fa-regular fa-images text-xl"></i>
+                    </div>
+                    <span class="text-sm font-bold text-gray-600">Gallery</span>
+                    <input type="file" id="galleryInput" accept="image/*" class="hidden" onchange="handleFileSelect(this)">
+                </label>
+            </div>
+
+            <button onclick="snapRecipe()" id="cookBtn" class="hidden w-full mt-6 bg-gradient-to-r from-orange-600 to-red-600 text-white py-4 rounded-xl font-bold text-lg shadow-lg shadow-orange-500/30 flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-95 transition-all">
+                Generate Recipe <i class="fa-solid fa-wand-magic-sparkles"></i>
+            </button>
+        </div>
+
+        <div id="recipeCard" class="hidden glass rounded-3xl overflow-hidden shadow-2xl animate-[slideUp_0.5s_ease-out]">
+            <div class="h-40 bg-gradient-to-br from-orange-400 to-red-600 p-6 flex flex-col justify-end text-white relative">
+                <div class="absolute top-0 right-0 p-3 opacity-20"><i class="fa-solid fa-utensils text-8xl"></i></div>
+                <h2 id="recipeTitle" class="text-3xl font-bold leading-tight relative z-10">Loading...</h2>
+                <div class="flex gap-4 mt-2 text-sm font-medium opacity-90 relative z-10">
+                    <span class="bg-white/20 px-2 py-1 rounded-lg backdrop-blur-sm"><i class="fa-regular fa-clock"></i> <span id="timeText">-- min</span></span>
+                    <span class="bg-white/20 px-2 py-1 rounded-lg backdrop-blur-sm"><i class="fa-solid fa-fire"></i> <span id="calsText">-- kcal</span></span>
+                </div>
+            </div>
+
+            <div class="p-6 md:p-8 bg-white/60">
+                <div class="mb-8">
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-basket-shopping"></i> Ingredients
+                    </h3>
+                    <div id="ingredientsList" class="flex flex-wrap gap-2">
+                        </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-list-ol"></i> Instructions
+                    </h3>
+                    <ul id="instructionsList" class="space-y-4">
+                        </ul>
+                </div>
+            </div>
+            
+            <div class="p-4 bg-orange-50/80 border-t border-orange-100 text-center backdrop-blur-sm">
+                <button onclick="resetApp()" class="text-orange-600 font-bold text-sm flex items-center justify-center gap-2 hover:text-orange-700">
+                    <i class="fa-solid fa-rotate-right"></i> Scan New Ingredients
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="loader" class="fixed inset-0 bg-white/90 backdrop-blur-md z-50 hidden flex flex-col items-center justify-center text-center p-4">
+        <div class="relative w-24 h-24 mb-4">
+            <div class="absolute inset-0 border-4 border-orange-200 rounded-full"></div>
+            <div class="absolute inset-0 border-4 border-orange-500 rounded-full border-t-transparent animate-spin"></div>
+            <i class="fa-solid fa-camera absolute inset-0 m-auto text-orange-500 text-2xl w-fit h-fit animate-pulse"></i>
+        </div>
+        <h3 class="text-xl font-bold text-gray-800">Chef Gemini is thinking...</h3>
+        <p class="text-gray-500 text-sm mt-2 max-w-xs">Identifying ingredients and creating a custom recipe just for you.</p>
+    </div>
+
+    <script>
+        let selectedFile = null;
+
+        const actionButtons = document.getElementById('actionButtons');
+        const previewContainer = document.getElementById('previewContainer');
+        const previewImage = document.getElementById('imagePreview');
+        const cookBtn = document.getElementById('cookBtn');
+
+        // Handle File Selection (Works for both Camera & Gallery)
+        function handleFileSelect(input) {
+            if (input.files && input.files[0]) {
+                selectedFile = input.files[0];
+                
+                // Show Preview
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    previewImage.src = e.target.result;
+                    previewContainer.classList.remove('hidden');
+                    actionButtons.classList.add('hidden'); // Hide buttons to clean up UI
+                    cookBtn.classList.remove('hidden');    // Show "Generate" button
+                }
+                reader.readAsDataURL(selectedFile);
+            }
+        }
+
+        async function snapRecipe() {
+            if (!selectedFile) return;
+
+            // Show Loader
+            document.getElementById('loader').classList.remove('hidden');
+
+            const formData = new FormData();
+            formData.append('image', selectedFile);
+
+            try {
+                // Use relative path for deployment
+                const res = await fetch('http://localhost:3000/api/snap', {
+                    method: 'POST',
+                    body: formData
+                });
+                const json = await res.json();
+
+                if (json.success) {
+                    showRecipe(json.data);
+                } else {
+                    alert("Chef Gemini couldn't recognize the food. Try a clearer photo!");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Something went wrong. Check your connection.");
+            } finally {
+                document.getElementById('loader').classList.add('hidden');
+            }
+        }
+
+        function showRecipe(data) {
+            document.getElementById('uploadCard').classList.add('hidden');
+            document.getElementById('recipeCard').classList.remove('hidden');
+
+            // Populate Data
+            document.getElementById('recipeTitle').innerText = data.title;
+            document.getElementById('calsText').innerText = data.calories + " kcal";
+            document.getElementById('timeText').innerText = data.cookingTime || "20 mins";
+
+            // Ingredients Tags
+            const ingList = document.getElementById('ingredientsList');
+            ingList.innerHTML = '';
+            data.detectedIngredients.forEach(ing => {
+                const span = document.createElement('span');
+                span.className = "px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 rounded-lg text-xs font-bold shadow-sm";
+                span.innerText = ing;
+                ingList.appendChild(span);
+            });
+
+            // Instructions Steps
+            const stepList = document.getElementById('instructionsList');
+            stepList.innerHTML = '';
+            data.instructions.forEach((step, index) => {
+                const li = document.createElement('li');
+                li.className = "flex gap-4 p-3 bg-white/50 rounded-xl border border-gray-100 shadow-sm";
+                li.innerHTML = `
+                    <span class="flex-shrink-0 w-8 h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center text-sm font-bold shadow-sm">${index + 1}</span> 
+                    <span class="text-sm text-gray-600 leading-relaxed pt-1">${step}</span>
+                `;
+                stepList.appendChild(li);
+            });
+        }
+
+        function resetApp() {
+            selectedFile = null;
+            document.getElementById('recipeCard').classList.add('hidden');
+            document.getElementById('uploadCard').classList.remove('hidden');
+            
+            // Reset UI state
+            previewContainer.classList.add('hidden');
+            actionButtons.classList.remove('hidden');
+            cookBtn.classList.add('hidden');
+            
+            // Clear inputs
+            document.getElementById('cameraInput').value = "";
+            document.getElementById('galleryInput').value = "";
+        }
+    </script>
+</body>
+</html>
